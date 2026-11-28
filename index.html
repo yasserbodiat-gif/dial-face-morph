@@ -71,6 +71,7 @@ section { display: flex; flex-direction: column; gap: 10px; }
 .tile:hover { background: var(--surface); }
 .tile[aria-pressed="true"] { background: var(--surface); color: var(--fg); box-shadow: inset 0 0 0 1.5px var(--fg); }
 .credit { font-size: 0.72rem; color: var(--muted); text-align: center; margin: 8px 0 0; letter-spacing: 0.02em; }
+.note { font-size: 0.75rem; color: var(--muted); margin: 0; }
 .hint { font-size: 0.78rem; color: var(--muted); text-align: center; margin: 0; min-height: 1.2em; }
 </style>
 </head><body>
@@ -96,11 +97,17 @@ section { display: flex; flex-direction: column; gap: 10px; }
     <button class="btn ghost" id="invertBtn" type="button" aria-pressed="false"><span class="chip"></span>Invert colours</button>
     <button class="btn ghost" id="copyBtn" type="button">Copy SVG</button>
   </div>
-  <p class="hint" id="toast">Tap a face, tap the big one, or use the arrow keys.</p>
+  <p class="hint" id="toast">Tap a face or state, tap the big one, or use the arrow keys.</p>
 
   <section>
-    <span class="label">Expression</span>
-    <div class="grid" id="grid"></div>
+    <span class="label">Expressions</span>
+    <div class="grid" id="gridFace"></div>
+  </section>
+
+  <section>
+    <span class="label">States</span>
+    <div class="grid" id="gridState"></div>
+    <p class="note">Loading, Empty and Processing loop for as long as they show. Success, Error and Warning play once, then settle.</p>
   </section>
   <p class="credit">yasser bodiat: dial face morph conceptual design v2_3</p>
 </div>
@@ -108,11 +115,13 @@ section { display: flex; flex-direction: column; gap: 10px; }
 <script>
 // Your 11 faces, taken straight from the uploaded SVGs (Group 12 to Group 23, without Group 18).
 const FACES = [{"g":12,"square":"M153.437 0H44.5278C19.9357 0 0 19.9358 0 44.5278V153.437C0 178.029 19.9357 197.965 44.5278 197.965H153.437C178.029 197.965 197.964 178.029 197.964 153.437V44.5278C197.964 19.9358 178.029 0 153.437 0Z","parts":[{"d":"M117.789 74.5789C125.501 74.5789 131.753 68.3273 131.753 60.6156C131.753 52.9039 125.501 46.6523 117.789 46.6523C110.078 46.6523 103.826 52.9039 103.826 60.6156C103.826 68.3273 110.078 74.5789 117.789 74.5789Z","kind":"fill","w":0,"layer":"fg"},{"d":"M80.1747 74.5789C87.8864 74.5789 94.138 68.3273 94.138 60.6156C94.138 52.9039 87.8864 46.6523 80.1747 46.6523C72.463 46.6523 66.2114 52.9039 66.2114 60.6156C66.2114 68.3273 72.463 74.5789 80.1747 74.5789Z","kind":"fill","w":0,"layer":"fg"},{"d":"M138.871 93.9922H61.9023C46.5605 93.9922 34.1235 106.427 34.1235 121.765C34.1235 137.104 46.5605 149.538 61.9023 149.538H138.871C154.213 149.538 166.65 137.104 166.65 121.765C166.65 106.427 154.213 93.9922 138.871 93.9922Z","kind":"fill","w":0,"layer":"fg"},{"d":"M67.6898 135.731C75.4015 135.731 81.6531 129.48 81.6531 121.768C81.6531 114.056 75.4015 107.805 67.6898 107.805C59.9781 107.805 53.7266 114.056 53.7266 121.768C53.7266 129.48 59.9781 135.731 67.6898 135.731Z","kind":"fill","w":0,"layer":"bg"},{"d":"M101.848 135.731C109.559 135.731 115.811 129.48 115.811 121.768C115.811 114.056 109.559 107.805 101.848 107.805C94.1358 107.805 87.8843 114.056 87.8843 121.768C87.8843 129.48 94.1358 135.731 101.848 135.731Z","kind":"fill","w":0,"layer":"bg"},{"d":"M136.005 135.731C143.717 135.731 149.969 129.48 149.969 121.768C149.969 114.056 143.717 107.805 136.005 107.805C128.294 107.805 122.042 114.056 122.042 121.768C122.042 129.48 128.294 135.731 136.005 135.731Z","kind":"fill","w":0,"layer":"bg"}]},{"g":13,"square":"M151.572 0H43.982C19.6914 0 0 19.6914 0 43.982V151.572C0 175.863 19.6914 195.554 43.982 195.554H151.572C175.863 195.554 195.554 175.863 195.554 151.572V43.982C195.554 19.6914 175.863 0 151.572 0Z","parts":[{"d":"M54.4852 43.3401L58.465 52.4367C59.0903 53.8694 60.5685 54.7336 62.1263 54.5858L72.0075 53.6079C76.3625 53.1758 78.7162 58.5656 75.4528 61.4765L68.0391 68.0715C66.8679 69.1062 66.5041 70.7891 67.1295 72.2218L71.1092 81.3184C72.8603 85.3209 68.4712 89.2324 64.6961 87.0265L56.1339 82.012C54.7808 81.2274 53.0752 81.3866 51.9154 82.4327L44.5017 89.0278C41.2383 91.9387 36.1555 88.9595 37.0879 84.6955L39.2143 74.9963C39.5441 73.4726 38.8618 71.9034 37.5087 71.1075L28.9465 66.093C25.1714 63.8871 26.4335 58.1335 30.7772 57.7014L40.6583 56.7235C42.2161 56.5643 43.4897 55.4272 43.8308 53.9036L45.9571 44.2043C46.8895 39.9289 52.7455 39.349 54.4966 43.3629L54.4852 43.3401Z","kind":"fill","w":0,"layer":"fg"},{"d":"M125.109 44.3865L126.951 54.1426C127.247 55.6776 128.486 56.8602 130.044 57.0535L139.891 58.3157C144.223 58.8728 145.315 64.6491 141.483 66.7527L132.773 71.5171C131.397 72.2675 130.669 73.814 130.953 75.349L132.796 85.1051C133.603 89.4032 128.452 92.2232 125.268 89.2213L118.048 82.4102C116.911 81.3414 115.205 81.114 113.84 81.8758L105.131 86.6402C101.299 88.7437 97.0118 84.7071 98.888 80.7501L103.129 71.7786C103.8 70.3686 103.482 68.6858 102.345 67.6055L95.1243 60.7945C91.9405 57.7926 94.4534 52.4825 98.797 53.0283L108.644 54.2904C110.191 54.4837 111.703 53.665 112.362 52.255L116.604 43.2835C118.468 39.3265 124.313 40.077 125.12 44.3751L125.109 44.3865Z","kind":"fill","w":0,"layer":"fg"},{"d":"M87.1191 133.922C95.8607 133.922 102.947 126.835 102.947 118.094C102.947 109.352 95.8607 102.266 87.1191 102.266C78.3775 102.266 71.291 109.352 71.291 118.094C71.291 126.835 78.3775 133.922 87.1191 133.922Z","kind":"fill","w":0,"layer":"fg"}]},{"g":14,"square":"M151.572 0H43.982C19.6914 0 0 19.6914 0 43.982V151.572C0 175.863 19.6914 195.554 43.982 195.554H151.572C175.863 195.554 195.554 175.863 195.554 151.572V43.982C195.554 19.6914 175.863 0 151.572 0Z","parts":[{"d":"M164.603 81.6431V76.1737C164.603 72.3418 161.476 69.2148 157.644 69.2148H146.649C142.817 69.2148 139.69 72.3418 139.69 76.1737V81.9273C139.69 105.055 121.201 124.17 98.4823 124.545C87.1456 124.738 76.4458 120.463 68.3725 112.526C60.288 104.578 55.842 93.9689 55.842 82.6323V76.1737C55.842 72.3418 52.715 69.2148 48.8831 69.2148H37.8876C34.0557 69.2148 30.9287 72.3418 30.9287 76.1737V82.6323C30.9287 100.644 37.9899 117.54 50.8161 130.196C63.6423 142.852 80.6302 149.697 98.6528 149.458C135.016 148.992 164.603 118.564 164.603 81.6431Z","kind":"fill","w":0,"layer":"fg"},{"d":"M81.176 73.035C88.684 71.7483 93.7274 64.6187 92.4407 57.1107C91.154 49.6026 84.0244 44.5593 76.5164 45.846C69.0083 47.1327 63.965 54.2622 65.2517 61.7703C66.5384 69.2783 73.668 74.3217 81.176 73.035Z","kind":"fill","w":0,"layer":"fg"},{"d":"M121.369 44.4128L105.043 54.3759C102.668 55.8252 101.918 58.9251 103.367 61.2998L103.426 61.3968C104.876 63.7715 107.976 64.5218 110.35 63.0726L126.676 53.1094C129.051 51.6602 129.801 48.5603 128.352 46.1856L128.292 46.0885C126.843 43.7138 123.743 42.9636 121.369 44.4128Z","kind":"fill","w":0,"layer":"fg"},{"d":"M126.953 63.3771L110.162 54.2203C107.72 52.8883 104.66 53.7886 103.328 56.231L103.274 56.3308C101.942 58.7732 102.842 61.8329 105.284 63.1649L122.075 72.3217C124.518 73.6536 127.578 72.7534 128.909 70.311L128.964 70.2111C130.296 67.7687 129.396 64.709 126.953 63.3771Z","kind":"fill","w":0,"layer":"fg"}]},{"g":15,"square":"M151.572 0H43.982C19.6914 0 0 19.6914 0 43.982V151.572C0 175.863 19.6914 195.554 43.982 195.554H151.572C175.863 195.554 195.554 175.863 195.554 151.572V43.982C195.554 19.6914 175.863 0 151.572 0Z","parts":[{"d":"M164.603 81.6431V76.1737C164.603 72.3418 161.476 69.2148 157.644 69.2148H146.648C142.816 69.2148 139.689 72.3418 139.689 76.1737V81.9273C139.689 105.055 121.201 124.17 98.4818 124.545C87.1451 124.738 76.4453 120.463 68.3721 112.526C60.2875 104.578 55.8415 93.9689 55.8415 82.6323V76.1737C55.8415 72.3418 52.7146 69.2148 48.8826 69.2148H37.8871C34.0552 69.2148 30.9282 72.3418 30.9282 76.1737V82.6323C30.9282 100.644 37.9895 117.54 50.8156 130.196C63.6418 142.852 80.6297 149.697 98.6523 149.458C135.016 148.992 164.603 118.564 164.603 81.6431Z","kind":"fill","w":0,"layer":"fg"},{"d":"M116.345 73.6713C123.963 73.6713 130.138 67.4961 130.138 59.8786C130.138 52.2611 123.963 46.0859 116.345 46.0859C108.728 46.0859 102.553 52.2611 102.553 59.8786C102.553 67.4961 108.728 73.6713 116.345 73.6713Z","kind":"fill","w":0,"layer":"fg"},{"d":"M79.1858 73.6713C86.8033 73.6713 92.9785 67.4961 92.9785 59.8786C92.9785 52.2611 86.8033 46.0859 79.1858 46.0859C71.5683 46.0859 65.3931 52.2611 65.3931 59.8786C65.3931 67.4961 71.5683 73.6713 79.1858 73.6713Z","kind":"fill","w":0,"layer":"fg"}]},{"g":16,"square":"M153.437 0H44.5278C19.9357 0 0 19.9358 0 44.5278V153.437C0 178.029 19.9357 197.965 44.5278 197.965H153.437C178.029 197.965 197.964 178.029 197.964 153.437V44.5278C197.964 19.9358 178.029 0 153.437 0Z","parts":[{"d":"M144.454 79.06C152.275 79.06 158.615 72.7199 158.615 64.8991C158.615 57.0783 152.275 50.7383 144.454 50.7383C136.633 50.7383 130.293 57.0783 130.293 64.8991C130.293 72.7199 136.633 79.06 144.454 79.06Z","kind":"fill","w":0,"layer":"fg"},{"d":"M106.38 81.6381C114.2 81.6381 120.54 75.298 120.54 67.4772C120.54 59.6564 114.2 53.3164 106.38 53.3164C98.5588 53.3164 92.2188 59.6564 92.2188 67.4772C92.2188 75.298 98.5588 81.6381 106.38 81.6381Z","kind":"fill","w":0,"layer":"fg"},{"d":"M147.754 101.922H85.4148C81.7749 101.922 78.8242 104.873 78.8242 108.513V120.64C78.8242 124.28 81.7749 127.23 85.4148 127.23H147.754C151.394 127.23 154.345 124.28 154.345 120.64V108.513C154.345 104.873 151.394 101.922 147.754 101.922Z","kind":"fill","w":0,"layer":"fg"},{"d":"M153.774 44.099L132.422 45.5471C130.134 45.7023 128.405 47.683 128.56 49.971L128.698 52C128.853 54.2881 130.834 56.0171 133.122 55.8619L154.474 54.4138C156.762 54.2586 158.491 52.278 158.336 49.9899L158.198 47.9609C158.043 45.6729 156.062 43.9438 153.774 44.099Z","kind":"fill","w":0,"layer":"fg"},{"d":"M113.19 26.656L92.4811 32.0542C90.2619 32.6326 88.9318 34.9006 89.5103 37.1197L90.0232 39.0876C90.6017 41.3068 92.8697 42.6368 95.0888 42.0583L115.798 36.6602C118.017 36.0817 119.347 33.8138 118.769 31.5946L118.256 29.6268C117.677 27.4076 115.409 26.0776 113.19 26.656Z","kind":"fill","w":0,"layer":"fg"}]},{"g":17,"square":"M151.572 0H43.982C19.6914 0 0 19.6914 0 43.982V151.572C0 175.863 19.6914 195.554 43.982 195.554H151.572C175.863 195.554 195.554 175.863 195.554 151.572V43.982C195.554 19.6914 175.863 0 151.572 0Z","parts":[{"d":"M98.6682 128.882C106.593 129.203 113.278 123.038 113.599 115.113C113.92 107.188 107.755 100.504 99.8304 100.183C91.9054 99.8617 85.2208 106.026 84.8999 113.951C84.5789 121.876 90.7432 128.561 98.6682 128.882Z","kind":"fill","w":0,"layer":"fg"},{"d":"M118.677 72.8929C125.719 66.2021 136.859 66.4939 143.539 73.5355","kind":"line","w":14.0201,"layer":"fg"},{"d":"M54.0014 72.9476C61.0435 66.2568 72.1842 66.5486 78.8636 73.5902","kind":"line","w":14.0201,"layer":"fg"}]},{"g":19,"square":"M151.572 0H43.982C19.6914 0 0 19.6914 0 43.982V151.572C0 175.863 19.6914 195.554 43.982 195.554H151.572C175.863 195.554 195.554 175.863 195.554 151.572V43.982C195.554 19.6914 175.863 0 151.572 0Z","parts":[{"d":"M114.014 54.4982C121.713 54.4982 127.955 48.2569 127.955 40.5577C127.955 32.8586 121.713 26.6172 114.014 26.6172C106.315 26.6172 100.074 32.8586 100.074 40.5577C100.074 48.2569 106.315 54.4982 114.014 54.4982Z","kind":"fill","w":0,"layer":"fg"},{"d":"M74.4781 66.1662C82.1773 66.1662 88.4187 59.9248 88.4187 52.2257C88.4187 44.5265 82.1773 38.2852 74.4781 38.2852C66.779 38.2852 60.5376 44.5265 60.5376 52.2257C60.5376 59.9248 66.779 66.1662 74.4781 66.1662Z","kind":"fill","w":0,"layer":"fg"},{"d":"M117.869 83.0859V83.0859C132.771 83.0859 144.852 95.1665 144.852 110.069V132.568C144.852 147.47 132.771 159.551 117.869 159.551V159.551C102.967 159.551 90.8862 147.47 90.8862 132.568V110.069C90.8862 95.1665 102.967 83.0859 117.869 83.0859Z","kind":"ring","w":26.1641,"layer":"fg"}]},{"g":20,"square":"M154.255 0H46.6646C22.374 0 2.68262 19.6914 2.68262 43.982V151.572C2.68262 175.863 22.374 195.554 46.6646 195.554H154.255C178.545 195.554 198.237 175.863 198.237 151.572V43.982C198.237 19.6914 178.545 0 154.255 0Z","parts":[{"d":"M172.813 97.0231H161.828C157.985 97.0231 154.881 100.139 154.881 103.971V109.713C154.881 138.754 129.99 148.373 118.927 151.216C115.868 152.001 113.742 154.786 113.764 157.947L113.844 169.591C113.878 173.821 117.653 177.028 121.826 176.368C139.337 173.628 179.783 161.654 179.783 109.429V103.959C179.783 100.116 176.667 97.0117 172.835 97.0117L172.813 97.0231Z","kind":"fill","w":0,"layer":"fg"},{"d":"M198.26 41.4219H0V61.3661H198.26V41.4219Z","kind":"fill","w":0,"layer":"fg"},{"d":"M1.79639 55.3984H76.4338V68.02C76.4338 88.6124 59.7076 105.339 39.1152 105.339C18.5227 105.339 1.79639 88.6124 1.79639 68.02V55.3984Z","kind":"fill","w":0,"layer":"fg"},{"d":"M76.4341 55.3984H151.072V68.02C151.072 88.6124 134.345 105.339 113.753 105.339C93.1604 105.339 76.4341 88.6124 76.4341 68.02V55.3984Z","kind":"fill","w":0,"layer":"fg"}]},{"g":21,"square":"M151.572 0H43.982C19.6914 0 0 19.6914 0 43.982V151.572C0 175.863 19.6914 195.554 43.982 195.554H151.572C175.863 195.554 195.554 175.863 195.554 151.572V43.982C195.554 19.6914 175.863 0 151.572 0Z","parts":[{"d":"M161.61 101.542L162.304 96.3113C162.793 92.6499 160.2 89.2728 156.528 88.7839L42.1038 73.6608C38.4424 73.1718 35.0653 75.7644 34.5764 79.4371L33.7577 85.6001C31.4836 102.815 36.1 119.849 46.7544 133.562C57.4088 147.275 72.7821 155.951 90.0315 158.009C124.837 162.148 156.948 136.814 161.61 101.542Z","kind":"fill","w":0,"layer":"fg"},{"d":"M127.593 46.291L110.56 53.3357C108.083 54.3606 106.905 57.2002 107.929 59.6781L107.973 59.7832C108.998 62.2611 111.837 63.439 114.315 62.4142L131.348 55.3695C133.826 54.3446 135.004 51.505 133.979 49.0271L133.935 48.922C132.911 46.4441 130.071 45.2662 127.593 46.291Z","kind":"fill","w":0,"layer":"fg"},{"d":"M129.974 65.1314L115.357 53.903C113.23 52.2695 110.182 52.6692 108.549 54.7958L108.479 54.8859C106.846 57.0124 107.245 60.0605 109.372 61.694L123.989 72.9224C126.116 74.5559 129.164 74.1562 130.797 72.0297L130.867 71.9396C132.5 69.813 132.1 66.7649 129.974 65.1314Z","kind":"fill","w":0,"layer":"fg"},{"d":"M75.1404 47.8503L89.7583 59.0777C91.8849 60.711 94.933 60.3112 96.5664 58.1845L96.6357 58.0943C98.269 55.9677 97.8691 52.9196 95.7425 51.2862L81.1246 40.0589C78.998 38.4255 75.9499 38.8253 74.3165 40.952L74.2473 41.0422C72.6139 43.1688 73.0137 46.2169 75.1404 47.8503Z","kind":"fill","w":0,"layer":"fg"},{"d":"M77.5964 66.726L94.6286 59.6802C97.1065 58.6552 98.2843 55.8155 97.2592 53.3376L97.2158 53.2326C96.1907 50.7547 93.3511 49.577 90.8732 50.602L73.841 57.6478C71.3631 58.6728 70.1855 61.5124 71.2105 63.9903L71.254 64.0954C72.279 66.5733 75.1185 67.7511 77.5964 66.726Z","kind":"fill","w":0,"layer":"fg"}]},{"g":22,"square":"M151.572 0H43.982C19.6914 0 0 19.6914 0 43.982V151.572C0 175.863 19.6914 195.554 43.982 195.554H151.572C175.863 195.554 195.554 175.863 195.554 151.572V43.982C195.554 19.6914 175.863 0 151.572 0Z","parts":[{"d":"M124.744 43.2871L106.379 53.8903C103.703 55.4351 102.786 58.8567 104.331 61.5324L104.388 61.6309C105.933 64.3066 109.354 65.2234 112.03 63.6785L130.395 53.0754C133.071 51.5305 133.988 48.109 132.443 45.4333L132.386 45.3348C130.841 42.6591 127.42 41.7423 124.744 43.2871Z","kind":"fill","w":0,"layer":"fg"},{"d":"M130.39 64.4551L112.025 53.8519C109.349 52.3071 105.927 53.2238 104.382 55.8996L104.326 55.998C102.781 58.6738 103.698 62.0953 106.373 63.6402L124.739 74.2433C127.414 75.7882 130.836 74.8714 132.381 72.1956L132.438 72.0972C133.982 69.4214 133.066 65.9999 130.39 64.4551Z","kind":"fill","w":0,"layer":"fg"},{"d":"M65.1579 53.0761L83.5232 63.6793C86.199 65.2242 89.6205 64.3074 91.1654 61.6316L91.2222 61.5332C92.7671 58.8574 91.8502 55.4359 89.1745 53.8911L70.8092 43.2878C68.1334 41.743 64.712 42.6598 63.1671 45.3356L63.1103 45.434C61.5655 48.1098 62.4821 51.5313 65.1579 53.0761Z","kind":"fill","w":0,"layer":"fg"},{"d":"M70.8054 74.2364L89.1707 63.6332C91.8464 62.0883 92.7633 58.6668 91.2184 55.9911L91.1616 55.8926C89.6167 53.2168 86.1952 52.3 83.5194 53.8449L65.1541 64.4481C62.4783 65.993 61.5617 69.4145 63.1065 72.0902L63.1634 72.1887C64.7082 74.8644 68.1296 75.7812 70.8054 74.2364Z","kind":"fill","w":0,"layer":"fg"},{"d":"M93.3764 152.171L67.4057 134.319C64.7336 132.488 61.2086 132.499 58.5592 134.353L42.5151 145.553C39.0016 148.009 34.1576 147.145 31.7016 143.631L25.4704 134.717C23.0143 131.203 23.8785 126.359 27.392 123.903L58.4342 102.219C61.0836 100.366 64.6199 100.354 67.2806 102.185L93.3764 120.128C96.0258 121.947 99.528 121.947 102.177 120.128L128.273 102.185C130.945 100.354 134.47 100.366 137.12 102.219L168.162 123.903C171.675 126.359 172.539 131.203 170.083 134.717L163.852 143.631C161.396 147.145 156.552 148.009 153.039 145.553L136.995 134.353C134.345 132.499 130.809 132.488 128.148 134.319L102.177 152.171C99.528 153.99 96.0258 153.99 93.3764 152.171Z","kind":"fill","w":0,"layer":"fg"}]},{"g":23,"square":"M151.572 0H43.982C19.6914 0 0 19.6914 0 43.982V151.572C0 175.863 19.6914 195.554 43.982 195.554H151.572C175.863 195.554 195.554 175.863 195.554 151.572V43.982C195.554 19.6914 175.863 0 151.572 0Z","parts":[{"d":"M173.904 82.5429V76.3004C173.904 71.9226 170.345 68.375 165.979 68.375H153.448C149.07 68.375 145.523 71.934 145.523 76.3004V82.8499C145.523 109.196 124.464 130.982 98.5729 131.414C85.6558 131.63 73.4663 126.764 64.2674 117.713C55.0571 108.661 49.9972 96.5631 49.9972 83.6573V76.3004C49.9972 71.9226 46.438 68.375 42.0717 68.375H29.5412C25.1635 68.375 21.6157 71.934 21.6157 76.3004V83.6573C21.6157 104.181 29.6663 123.432 44.2777 137.862C58.8891 152.28 78.242 160.08 98.7889 159.807C140.224 159.273 173.938 124.603 173.938 82.5429H173.904Z","kind":"fill","w":0,"layer":"fg"},{"d":"M125.45 44.7006L106.583 55.5938C103.836 57.1794 102.895 60.6913 104.481 63.4377L104.543 63.546C106.129 66.2925 109.641 67.2336 112.387 65.6479L131.255 54.7548C134.001 53.1691 134.943 49.6571 133.357 46.9107L133.294 46.8023C131.709 44.0559 128.197 43.1149 125.45 44.7006Z","kind":"fill","w":0,"layer":"fg"},{"d":"M131.25 66.4439L112.382 55.5508C109.636 53.9651 106.124 54.9062 104.538 57.6526L104.476 57.761C102.89 60.5074 103.831 64.0192 106.577 65.6049L125.445 76.4981C128.191 78.0838 131.703 77.1428 133.289 74.3963L133.351 74.288C134.937 71.5416 133.996 68.0296 131.25 66.4439Z","kind":"fill","w":0,"layer":"fg"},{"d":"M64.2412 54.7553L83.1087 65.6485C85.8552 67.2341 89.367 66.2931 90.9526 63.5466L91.0152 63.4383C92.6008 60.6919 91.6599 57.18 88.9135 55.5943L70.0459 44.7011C67.2995 43.1154 63.7875 44.0565 62.2018 46.8029L62.1393 46.9112C60.5536 49.6577 61.4947 53.1696 64.2412 54.7553Z","kind":"fill","w":0,"layer":"fg"},{"d":"M70.0434 76.4947L88.911 65.6015C91.6574 64.0159 92.5983 60.504 91.0127 57.7575L90.9501 57.6492C89.3644 54.9027 85.8526 53.9617 83.1062 55.5474L64.2386 66.4406C61.4922 68.0262 60.5511 71.5381 62.1368 74.2846L62.1993 74.3929C63.785 77.1394 67.2969 78.0804 70.0434 76.4947Z","kind":"fill","w":0,"layer":"fg"}]}];
-const NAMES = { 12: "Grin", 13: "Starstruck", 14: "Wink", 15: "Happy", 16: "Cheeky", 17: "Delighted", 19: "Surprised", 20: "Cool", 21: "Laughing", 22: "Flustered", 23: "Overjoyed" };
+const NAMES = { 12: "Grin", 13: "Starstruck", 14: "Wink", 15: "Happy", 16: "Cheeky", 17: "Delighted",
+  19: "Surprised", 20: "Cool", 21: "Laughing", 22: "Flustered", 23: "Overjoyed" };
 
 const NS = "http://www.w3.org/2000/svg";
 const NP = 120, SIDE = 196, MID = SIDE / 2;
 const SLOTS = { fg: 5, bg: 3 };
+const LAYERS = ["fg", "bg"];
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const measure = document.createElementNS(NS, "path");
@@ -120,6 +129,17 @@ const hidden = document.createElementNS(NS, "svg");
 hidden.setAttribute("width", "0"); hidden.setAttribute("height", "0");
 hidden.style.position = "absolute"; hidden.appendChild(measure); document.body.appendChild(hidden);
 
+const centroid = pts => { let x = 0, y = 0; for (const p of pts) { x += p[0]; y += p[1]; } return [x / pts.length, y / pts.length]; };
+const toD = pts => "M" + pts.map(p => p[0].toFixed(2) + " " + p[1].toFixed(2)).join("L") + "Z";
+const clamp01 = v => Math.max(0, Math.min(1, v));
+const ease = v => v * v * (3 - 2 * v);
+
+function windClockwise(pts) {
+  let area = 0;
+  for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; area += a[0] * b[1] - b[0] * a[1]; }
+  if (area < 0) pts.reverse();
+  return pts;
+}
 function samplePath(d, n, open) {
   measure.setAttribute("d", d);
   const len = measure.getTotalLength(), pts = [];
@@ -130,35 +150,108 @@ function samplePath(d, n, open) {
     return pts;
   }
   for (let i = 0; i < n; i++) { const p = measure.getPointAtLength(len * i / n); pts.push([p.x, p.y]); }
-  let area = 0;
-  for (let i = 0; i < n; i++) { const a = pts[i], b = pts[(i + 1) % n]; area += a[0] * b[1] - b[0] * a[1]; }
-  if (area < 0) pts.reverse();
-  return pts;
+  return windClockwise(pts);
 }
-const centroid = pts => { let x = 0, y = 0; for (const p of pts) { x += p[0]; y += p[1]; } return [x / pts.length, y / pts.length]; };
-const toD = pts => "M" + pts.map(p => p[0].toFixed(2) + " " + p[1].toFixed(2)).join("L") + "Z";
 
-// Normalise every file onto the same 196×196 square, then turn each feature into a fixed-size outline.
+// ---- Shape builders for the animated states (same 196×196 grid as the faces) ----
+// A filled rounded blob: n = 2 is an ellipse, higher n gets squarer.
+function blob(cx, cy, rx, ry, n = 2) {
+  const pts = [];
+  for (let i = 0; i < NP; i++) {
+    const a = (i / NP) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
+    pts.push([cx + rx * Math.sign(c) * Math.abs(c) ** (2 / n), cy + ry * Math.sign(s) * Math.abs(s) ** (2 / n)]);
+  }
+  return { pts, sw: 0, fa: 1 };
+}
+// A stadium (pill) shape, sampled evenly along its edge.
+function pill(cx, cy, w, h) {
+  const r = h / 2, straight = w - h, per = 2 * straight + 2 * Math.PI * r, pts = [];
+  for (let i = 0; i < NP; i++) {
+    let d = (i / NP) * per, x, y;
+    if (d < straight) { x = cx - straight / 2 + d; y = cy - r; }
+    else if ((d -= straight) < Math.PI * r) { const a = -Math.PI / 2 + d / r; x = cx + straight / 2 + r * Math.cos(a); y = cy + r * Math.sin(a); }
+    else if ((d -= Math.PI * r) < straight) { x = cx + straight / 2 - d; y = cy + r; }
+    else { d -= straight; const a = Math.PI / 2 + d / r; x = cx - straight / 2 + r * Math.cos(a); y = cy + r * Math.sin(a); }
+    pts.push([x, y]);
+  }
+  return { pts, sw: 0, fa: 1 };
+}
+// A thick rounded stroke along a polyline, optionally only partly drawn.
+function stroke(points, w, progress = 1) {
+  const seg = [0];
+  for (let i = 1; i < points.length; i++) seg.push(seg[i - 1] + Math.hypot(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1]));
+  const total = seg[seg.length - 1] * Math.max(0.0001, progress), half = NP / 2, fwd = [];
+  let j = 1;
+  for (let i = 0; i < half; i++) {
+    const d = total * i / (half - 1);
+    while (j < points.length - 1 && seg[j] < d) j++;
+    const a = points[j - 1], b = points[j], f = (d - seg[j - 1]) / ((seg[j] - seg[j - 1]) || 1);
+    fwd.push([a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]);
+  }
+  return { pts: fwd.concat(fwd.slice().reverse().map(p => p.slice())), sw: w * (progress > 0.02 ? 1 : progress * 50), fa: 0 };
+}
+function arcPoints(cx, cy, r, a0, a1, n = 30) {
+  return Array.from({ length: n }, (_, i) => { const a = a0 + (a1 - a0) * i / (n - 1); return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; });
+}
+function ring(cx, cy, rx, ry, w) { const b = blob(cx, cy, rx, ry); b.sw = w; b.fa = 0; return b; }
+function shift(part, dx, dy) { part.pts = part.pts.map(([x, y]) => [x + dx, y + dy]); return part; }
+
+const W = 26; // stroke weight, close to the weight of the smiles in your faces
+
+const STATES = [
+  { name: "Loading", loop: true, kick: 0.12, at: 0.6, parts(t) {
+      return { fg: [62, 98, 134].map((x, i) => {
+        const b = Math.max(0, Math.sin(2 * Math.PI * (t / 1.1 - i * 0.16))) ** 2;
+        const r = 15 * (1 + 0.12 * b);
+        return blob(x, 100 - 14 * b, r, r);
+      }), bg: [] };
+  } },
+  { name: "Success", loop: false, kick: 0.26, at: 1.2, parts(t) {
+      return { fg: [stroke([[56, 102], [86, 132], [142, 72]], W, ease(clamp01((t - 0.08) / 0.4)))], bg: [] };
+  } },
+  { name: "Error", loop: false, kick: 0.1, at: 1.2, parts(t) {
+      const dx = t < 1.2 ? 8 * Math.sin(t * 40) * Math.exp(-t * 4.5) : 0;
+      return { fg: [stroke([[64, 64], [132, 132]], W), stroke([[132, 64], [64, 132]], W)].map(p => shift(p, dx, 0)), bg: [] };
+  } },
+  { name: "Warning", loop: false, kick: 0.2, at: 1.2, parts(t) {
+      const dy = t < 0.4 ? -12 * Math.sin(Math.PI * t / 0.4) : 0;
+      return { fg: [stroke([[98, 52], [98, 106]], 28), blob(98, 144, 16, 16)].map(p => shift(p, 0, dy)), bg: [] };
+  } },
+  { name: "Empty", loop: true, kick: 0.12, at: 0.4, parts(t) {
+      const k = 1 + 0.04 * Math.sin(t * 2.4);
+      return { fg: [ring(98, 98, 42 * k, 42 * k, 22), stroke([[98 - 50 * k, 98 + 50 * k], [98 + 50 * k, 98 - 50 * k]], 22)], bg: [] };
+  } },
+  { name: "Processing", loop: true, kick: 0.12, at: 0.5, parts(t) {
+      const start = t * 5.2, span = 3.4 + 1.2 * Math.sin(t * 2.6);
+      return { fg: [stroke(arcPoints(98, 98, 44, start, start + span, 40), W)], bg: [] };
+  } },
+];
+
+// ---- Normalise your faces onto the same 196×196 square ----
 FACES.forEach(f => {
   const sq = samplePath(f.square, 200, false);
   const xs = sq.map(p => p[0]), ys = sq.map(p => p[1]);
   const x0 = Math.min(...xs), y0 = Math.min(...ys), s = SIDE / (Math.max(...xs) - x0);
   const tf = ([x, y]) => [(x - x0) * s, (y - y0) * s];
-  f.name = NAMES[f.g] || "Group " + f.g;
   f.layers = { fg: [], bg: [] };
   for (const p of f.parts) {
     const pts = samplePath(p.d, NP, p.kind === "line").map(tf);
-    const fill = p.kind === "fill" ? 1 : 0;
-    f.layers[p.layer].push({ pts, sw: p.w * s, fa: fill, c: centroid(pts) });
+    f.layers[p.layer].push({ pts, sw: p.w * s, fa: p.kind === "fill" ? 1 : 0 });
   }
 });
-document.getElementById("square").setAttribute("d", FACES[1].square);
-document.getElementById("clipPath").setAttribute("d", FACES[1].square);
+const SQUARE = FACES[1].square;
+document.getElementById("square").setAttribute("d", SQUARE);
+document.getElementById("clipPath").setAttribute("d", SQUARE);
 
-// Each layer has a fixed pool of shapes. Features a face doesn't need shrink into a neighbour.
+const ITEMS = [
+  ...FACES.map(f => ({ group: "face", name: NAMES[f.g] || "Group " + f.g, live: false, kick: 0.16, at: 0, hold: 1600, parts: () => f.layers })),
+  ...STATES.map(s => ({ group: "state", live: true, hold: s.loop ? 3200 : 2200, ...s })),
+];
+
+// ---- A fixed pool of shapes per layer; features a face doesn't need shrink into a neighbour ----
 const faceLayer = document.getElementById("faceLayer");
 const slots = { fg: [], bg: [] };
-for (const layer of ["fg", "bg"]) {
+for (const layer of LAYERS) {
   for (let i = 0; i < SLOTS[layer]; i++) {
     const el = document.createElementNS(NS, "path");
     const colour = layer === "fg" ? "var(--face)" : "var(--sq)";
@@ -167,7 +260,7 @@ for (const layer of ["fg", "bg"]) {
     faceLayer.appendChild(el);
     const pts = Array.from({ length: NP }, () => [MID, MID]);
     slots[layer].push({ el, pts, vel: pts.map(() => [0, 0]), tgt: pts.map(p => p.slice()),
-      sw: 0, swV: 0, tsw: 0, fa: 0, faV: 0, tfa: 0 });
+      sw: 0, swV: 0, tsw: 0, fa: 0, src: null });
   }
 }
 
@@ -177,13 +270,12 @@ function bestAssignment(cost, nParts, nSlots) {
   (function go(i, acc) {
     if (acc >= bestCost) return;
     if (i === nParts) { bestCost = acc; best = pick.slice(); return; }
-    for (let s = 0; s < nSlots; s++) if (!used[s]) {
-      used[s] = true; pick[i] = s; go(i + 1, acc + cost[i][s]); used[s] = false;
-    }
+    for (let s = 0; s < nSlots; s++) if (!used[s]) { used[s] = true; pick[i] = s; go(i + 1, acc + cost[i][s]); used[s] = false; }
   })(0, 0);
   return best;
 }
-function alignTo(current, target) {
+// Rotate the target's point order so each point travels the shortest way (stops shapes twisting).
+function bestOffset(current, target) {
   let best = 0, bestCost = Infinity;
   for (let k = 0; k < NP; k++) {
     let c = 0;
@@ -194,55 +286,57 @@ function alignTo(current, target) {
     }
     if (c < bestCost) { bestCost = c; best = k; }
   }
-  return target.map((_, j) => target[(j + best) % NP].slice());
+  return best;
 }
 
-let current = -1;
+let current = -1, enteredAt = 0, clock = 0;
 function morphTo(i, instant) {
-  if (i === current) { kick(0.1); return; }
-  current = i;
-  const face = FACES[i];
-  for (const layer of ["fg", "bg"]) {
-    const parts = face.layers[layer], pool = slots[layer];
-    const cost = parts.map(p => pool.map(s => {
-      const c = centroid(s.pts); return (c[0] - p.c[0]) ** 2 + (c[1] - p.c[1]) ** 2 + (s.tsw === 0 && s.tfa === 0 ? 2500 : 0);
+  if (i === current && !ITEMS[i].live) { kick(0.1); return; }
+  current = i; enteredAt = clock;
+  const item = ITEMS[i], L = item.parts(0);
+  for (const layer of LAYERS) {
+    const parts = L[layer], pool = slots[layer];
+    const cents = parts.map(p => centroid(p.pts));
+    const cost = cents.map(c => pool.map(s => {
+      const h = centroid(s.pts); return (h[0] - c[0]) ** 2 + (h[1] - c[1]) ** 2 + (s.src ? 0 : 2500);
     }));
     const map = parts.length ? bestAssignment(cost, parts.length, pool.length) : [];
-    const taken = new Set(map);
-    parts.forEach((p, k) => {
-      const s = pool[map[k]];
-      s.tgt = alignTo(s.pts, p.pts); s.tsw = p.sw; s.tfa = p.fa;
-    });
-    pool.forEach((s, idx) => {
-      if (taken.has(idx)) return;
+    pool.forEach(s => s.src = null);
+    parts.forEach((p, k) => { const s = pool[map[k]]; s.src = { k, off: bestOffset(s.pts, p.pts) }; });
+    pool.forEach(s => {
+      if (s.src) return;
       const here = centroid(s.pts);
-      let to = here;
-      if (parts.length) {
-        let bd = Infinity;
-        for (const p of parts) { const d = (p.c[0] - here[0]) ** 2 + (p.c[1] - here[1]) ** 2; if (d < bd) { bd = d; to = p.c; } }
-      }
-      s.tgt = s.pts.map(() => to.slice()); s.tsw = 0; s.tfa = 0;
+      let to = here, bd = Infinity;
+      for (const c of cents) { const d = (c[0] - here[0]) ** 2 + (c[1] - here[1]) ** 2; if (d < bd) { bd = d; to = c; } }
+      s.tgt = s.pts.map(() => to.slice()); s.tsw = 0; s.fa = 0;
     });
   }
-  if (instant) {
-    for (const layer of ["fg", "bg"]) for (const s of slots[layer]) {
-      s.pts = s.tgt.map(p => p.slice()); s.sw = s.tsw; s.fa = s.tfa;
-    }
-  } else kick(0.16);
+  setTargets(L);
+  if (instant) for (const layer of LAYERS) for (const s of slots[layer]) { s.pts = s.tgt.map(p => p.slice()); s.sw = s.tsw; }
+  else kick(item.kick);
   updateUI();
 }
+function setTargets(L) {
+  for (const layer of LAYERS) for (const s of slots[layer]) {
+    if (!s.src) continue;
+    const p = L[layer][s.src.k], off = s.src.off;
+    s.tgt = p.pts.map((_, j) => p.pts[(j + off) % NP]); s.tsw = p.sw; s.fa = p.fa;
+  }
+}
 
-// Spring physics, with a squash-and-stretch on the whole tile.
+// ---- Spring physics, with a squash-and-stretch on the whole tile ----
 let squash = 0, squashV = 0;
 function kick(a) { if (!reduceMotion) squashV += a * 9; }
 const STIFF = reduceMotion ? 140 : 230, DAMP = reduceMotion ? 26 : 16;
 const body = document.getElementById("body");
-let last = performance.now(), clock = 0;
+let last = performance.now();
 function frame(now) {
   const dt = Math.min(0.033, (now - last) / 1000); last = now; clock += dt;
+  const item = ITEMS[current];
+  if (item.live) setTargets(item.parts(reduceMotion ? item.at : clock - enteredAt));
   const steps = 3, h = dt / steps;
   for (let n = 0; n < steps; n++) {
-    for (const layer of ["fg", "bg"]) for (const s of slots[layer]) {
+    for (const layer of LAYERS) for (const s of slots[layer]) {
       for (let i = 0; i < NP; i++) {
         const p = s.pts[i], v = s.vel[i], g = s.tgt[i];
         v[0] += ((g[0] - p[0]) * STIFF - v[0] * DAMP) * h;
@@ -250,14 +344,13 @@ function frame(now) {
         p[0] += v[0] * h; p[1] += v[1] * h;
       }
       s.swV += ((s.tsw - s.sw) * STIFF - s.swV * DAMP) * h; s.sw += s.swV * h;
-      s.fa = s.tfa;
     }
     squashV += (-squash * 260 - squashV * 11) * h; squash += squashV * h;
   }
-  for (const layer of ["fg", "bg"]) for (const s of slots[layer]) {
+  for (const layer of LAYERS) for (const s of slots[layer]) {
     s.el.setAttribute("d", toD(s.pts));
     s.el.setAttribute("stroke-width", Math.max(0, s.sw).toFixed(2));
-    s.el.setAttribute("fill-opacity", Math.min(1, Math.max(0, s.fa)).toFixed(3));
+    s.el.setAttribute("fill-opacity", s.fa);
   }
   const breathe = reduceMotion ? 0 : Math.sin(clock * 2.2) * 0.01;
   const sx = 1 + squash + breathe, sy = 1 - squash * 0.9 - breathe * 0.5;
@@ -265,26 +358,30 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
-// Expression tray, drawn from the same outlines.
-function faceSVG(f) {
+// ---- Trays ----
+function faceSVG(L, sq = "var(--sq)", fc = "var(--face)", clip = "url(#clip)") {
   const part = (p, colour) => `<path d="${toD(p.pts)}" fill="${colour}" fill-opacity="${p.fa}" stroke="${colour}" stroke-width="${p.sw.toFixed(2)}" stroke-linejoin="round" stroke-linecap="round"/>`;
-  return `<path d="${FACES[1].square}" fill="var(--sq)"/>` +
-    `<g clip-path="url(#clip)">${f.layers.fg.map(p => part(p, "var(--face)")).join("")}${f.layers.bg.map(p => part(p, "var(--sq)")).join("")}</g>`;
+  return `<path d="${SQUARE}" fill="${sq}"/>` +
+    `<g clip-path="${clip}">${L.fg.map(p => part(p, fc)).join("")}${L.bg.map(p => part(p, sq)).join("")}</g>`;
 }
-const grid = document.getElementById("grid");
-FACES.forEach((f, i) => {
+ITEMS.forEach((item, i) => {
   const b = document.createElement("button");
-  b.type = "button"; b.className = "tile"; b.id = "tile-" + f.g;
-  b.innerHTML = `<svg viewBox="0 0 196 196" aria-hidden="true">${faceSVG(f)}</svg><span>${f.name}</span>`;
+  b.type = "button"; b.className = "tile"; b.id = "tile-" + item.name.toLowerCase();
+  b.innerHTML = `<svg viewBox="0 0 196 196" aria-hidden="true">${faceSVG(item.parts(item.at))}</svg><span>${item.name}</span>`;
   b.addEventListener("click", () => { stopLoop(); morphTo(i); });
-  grid.appendChild(b);
+  document.getElementById(item.group === "face" ? "gridFace" : "gridState").appendChild(b);
 });
 function updateUI() {
   document.querySelectorAll(".tile").forEach((b, i) => b.setAttribute("aria-pressed", i === current));
-  document.getElementById("currentName").textContent = FACES[current].name;
+  document.getElementById("currentName").textContent = ITEMS[current].name;
 }
 
-const next = d => (current + d + FACES.length) % FACES.length;
+// Next and previous stay within the current section.
+function next(d) {
+  const group = ITEMS[current].group, idx = ITEMS.map((it, i) => i).filter(i => ITEMS[i].group === group);
+  const at = idx.indexOf(current);
+  return idx[(at + d + idx.length) % idx.length];
+}
 document.getElementById("stage").addEventListener("click", () => { stopLoop(); morphTo(next(1)); });
 document.addEventListener("keydown", e => {
   if (e.key === "ArrowRight") { stopLoop(); morphTo(next(1)); }
@@ -293,14 +390,14 @@ document.addEventListener("keydown", e => {
 
 const playBtn = document.getElementById("playBtn");
 let timer = null;
+function step() { morphTo(next(1)); timer = setTimeout(step, ITEMS[current].hold); }
 function startLoop() {
-  morphTo(next(1));
-  timer = setInterval(() => morphTo(next(1)), 1600);
+  step();
   playBtn.textContent = "❚❚ Pause loop"; playBtn.setAttribute("aria-pressed", "true");
 }
 function stopLoop() {
   if (!timer) return;
-  clearInterval(timer); timer = null;
+  clearTimeout(timer); timer = null;
   playBtn.textContent = "▶ Play loop"; playBtn.setAttribute("aria-pressed", "false");
 }
 playBtn.addEventListener("click", () => timer ? stopLoop() : startLoop());
@@ -316,11 +413,11 @@ invertBtn.addEventListener("click", () => {
 const toast = document.getElementById("toast");
 document.getElementById("copyBtn").addEventListener("click", () => {
   const inv = document.documentElement.classList.contains("inverted");
-  const sq = inv ? "#0028C7" : "#FF6E00", fc = inv ? "#FF6E00" : "#0028C7";
-  const svg = `<svg xmlns="${NS}" viewBox="0 0 196 196"><defs><clipPath id="c"><path d="${FACES[1].square}"/></clipPath></defs>` +
-    faceSVG(FACES[current]).replaceAll("var(--sq)", sq).replaceAll("var(--face)", fc).replace("url(#clip)", "url(#c)") + "</svg>";
+  const item = ITEMS[current];
+  const svg = `<svg xmlns="${NS}" viewBox="0 0 196 196"><defs><clipPath id="c"><path d="${SQUARE}"/></clipPath></defs>` +
+    faceSVG(item.parts(item.at), inv ? "#0028C7" : "#FF6E00", inv ? "#FF6E00" : "#0028C7", "url(#c)") + "</svg>";
   navigator.clipboard.writeText(svg)
-    .then(() => toast.textContent = FACES[current].name + " copied as SVG.")
+    .then(() => toast.textContent = item.name + " copied as SVG.")
     .catch(() => toast.textContent = "Your browser blocked copying here. Try again from a desktop browser.");
 });
 
