@@ -1,0 +1,16 @@
+name: dial_face
+description: Dial face morph widget. Brand expressions and UI states that morph with spring physics.
+publish_to: none
+version: 1.0.0
+
+environment:
+  sdk: ">=3.0.0 <4.0.0"
+  flutter: ">=3.16.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+flutter:
+  assets:
+    - assets/dial-face-data.json
